@@ -80,19 +80,22 @@ These are what links the lexer to grammar. The grammar defines these as terminal
 These are generally defined as Enums. E.g.
 ```swift
 public enum TokenTypes: String, Tokenizable {
-    case Define, Identifier, Number
+    case ID, NUMBER, PLUS, MINUS, TIMES,
 }
 ```
-In this example, the Grammar can use the strings `"Define"`, `"Identifier"` and `"Number"` as terminals when defining rules. `TokenType` conforms to the protocol `Tokenizable`, which in turn conforms to [RawRepresentable](https://developer.apple.com/documentation/swift/rawrepresentable) of raw type `String`. 
+In this example, the Grammar can use the strings `"ID"`, `"NUMBER"`, `"PLUS"`, etc. as terminals when defining rules. `TokenTypes` conforms to the protocol `Tokenizable`, which in turn conforms to [RawRepresentable](https://developer.apple.com/documentation/swift/rawrepresentable) of raw type `String`. 
 ```swift
-public protocol Tokenizable: RawRepresentable, Hashable where RawValue == String
+public protocol Tokenizable: RawRepresentable where RawValue == String
 ```
-Therefore, the casing matters, since the parser will use the raw `String` value to match Grammar symbols. The raw values can be different from the `enums`, but they have to match symbols used in the Grammar.
+Therefore, the casing matters, since the parser will use the `enum` type name to match Grammar symbols. The raw values can be different from the `enum` types, but they have to match symbols used in the Grammar.
 ```swift
 public enum TokenTypes: String, Tokenizable {
-    case Define = "DEF"
-    case Identifier = "ID"
-    case Number = "NUM"
+    case ID
+    case NUMBER
+    case PLUS = "+"
+    case MINUS = "-"
+    case TIMES = "*"
+    ...
 }
 ```
-Here the Grammar can use "DEF", "ID" and "NUM" as terminals when defining rules. 
+Here the Grammar can use `"+"`, `"-"` and `"*"` as terminals when defining rules. 
