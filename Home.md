@@ -145,7 +145,7 @@ final class CalcLexer: Lexer {
     ...
 }
 ```
-A literal character is a _single character_ that is returned “as is” when encountered by the lexer. Literals are checked after all of the defined regular expression rules. Thus, if a rule starts with one of the literal characters, it will always take precedence.
+A literal character is a _single character_ that is returned “as is” when encountered by the lexer. Literals are checked after all of the defined regular expression rules. Thus, if a rule starts with one of the literal characters, it will always take precedence. Character literals are there mainly for convenience, saving the trouble of writing separate regular expression rules.
 
 When a literal token is returned, both its `type` and `value` attributes are set to the character itself. For example, `"+"`.
 
