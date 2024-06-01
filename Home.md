@@ -1,9 +1,9 @@
 This document is adopted for **SwiftSly** from the [Python SLY document](https://sly.readthedocs.io/en/latest/sly.html), and provides an overview of lexing and parsing with SwiftSly. Given the intrinsic complexity of parsing, I would strongly advise that you read (or at least skim) this entire document before jumping into a big development project with this.
 
-# Overview
+# 1. Overview
 SwiftSly provides two separate protocols `Lexer` and `Grammar`. The `Lexer` protocol is used to break input text into a collection of tokens specified by a collection of regular expression rules. The `Grammar` protocol is used to recognize language syntax that has been specified in the form of a context free grammar. The two protocols are typically used together to make a parser. However, this is not a strict requirement–there is a great deal of flexibility allowed. The next two parts describe the basics.
 
-# Writing a Lexer
+# 2. Writing a Lexer
 Suppose you’re writing a programming language and you wanted to parse the following input string:
 
 ```swift
@@ -73,7 +73,7 @@ type='RPAREN', value=')'
 ```
 A lexer only has one public method `tokenize()`. This is a generator function that produces a stream of `Token` instances. The `type` and `value` attributes of `Token` contain the token type name and value respectively.
 
-## The TokenTypes set
+## 2.2 The TokenTypes set
 Lexers must specify a `TokenTypes` set that defines all of the possible token type names that can be produced by the lexer. 
 These are what links the lexer to grammar. The grammar defines these as terminals (in addition to literals). 
 
@@ -100,7 +100,7 @@ public enum TokenTypes: String, Tokenizable {
 ```
 Here the Grammar can use `"+"`, `"-"` and `"*"` as terminals when defining rules. 
 
-## Specification of token match patterns
+## 2.3 Token match patterns
 Tokens are specified by writing regular expression rules compatible with [Swift's Regex](https://developer.apple.com/documentation/swift/regex). The name of each rule must match one of the names of the tokens provided in the tokens set. For example:
 ```swift
 static var tokenRules: [TokenRegex<TokenTypes>] = [
@@ -111,7 +111,7 @@ static var tokenRules: [TokenRegex<TokenTypes>] = [
 ```
 Tokens are matched in the same order that patterns are listed in the `tokenRules` array.
 
-## Adding Match Actions
+## 2.4 Adding Match Actions
 When certain tokens are matched, you may want to trigger some kind of action that performs extra processing. `TokenRegex` initializer has an  `overrideAction` parameter which is a closure that will generate the relevant token. E.g.
 ```swift
 TokenRegex(.DEF,  pattern: "[a-zA-Z][a-zA-Z0-9]*") { token in
@@ -125,3 +125,13 @@ the token is discarded and the next token read.
 
 This is potentially useful trick for debugging a lexer. You can temporarily attach a method to a `TokenRegex` and have it execute when the token is encountered. If you later take the method away, the lexer will revert back to its original behavior.
 
+## 2.5 Discarding text
+The special `ignore` specification is reserved for single characters that should be completely ignored between tokens in the input stream. Usually this is used to skip over whitespace and other non-essential characters. The characters given in `ignore` are not ignored when such characters are part of other regular expression patterns. For example, if you had a rule to capture quoted text, that pattern can include the ignored characters (which will be captured in the normal way). The main purpose of `ignore` is to ignore whitespace and other padding between the tokens that you actually want to parse. The following will ignore spaces, tabs and newlines. 
+```swift
+final class CalcLexer: Lexer {                 
+    ...
+    // String containing ignored characters between tokens
+    static var ignore = "[ \t\n]"              
+    ...
+}
+```
