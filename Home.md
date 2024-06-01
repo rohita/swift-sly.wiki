@@ -71,4 +71,4 @@ type='MINUS', value='-'
 type='ID', value='t'
 type='RPAREN', value=')'
 ```
-
+A lexer only has one public method `tokenize()`. This is a generator function that produces a stream of `Token` instances. The `type` and `value` attributes of `Token` contain the token type name and value respectively.
