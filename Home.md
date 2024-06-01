@@ -47,7 +47,10 @@ final class CalcLexer: Lexer {
         TokenRegex(.RPAREN, pattern: "\\)"),
     ]
 }
+```
+Let's write a test to parse an expression:
 
+```swift
 func testCalcLexer() throws {
     let lexer = CalcLexer()
     let tokens = try lexer.tokenize("x = 3 + 42 * (s - t)")
