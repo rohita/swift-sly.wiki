@@ -1,1 +1,74 @@
 This document provides an overview of lexing and parsing with SwiftSly. Given the intrinsic complexity of parsing, I would strongly advise that you read (or at least skim) this entire document before jumping into a big development project with this.
+
+# Overview
+SwiftSly provides two separate protocols `Lexer` and `Grammer`. The `Lexer` protocol is used to break input text into a collection of tokens specified by a collection of regular expression rules. The `Parser` protocol is used to recognize language syntax that has been specified in the form of a context free grammar. The two protocols are typically used together to make a parser. However, this is not a strict requirement–there is a great deal of flexibility allowed. The next two parts describe the basics.
+
+# Writing a Lexer
+Suppose you’re writing a programming language and you wanted to parse the following input string:
+
+```swift
+x = 3 + 42 * (s - t)
+```
+
+The first step of parsing is to break the text into tokens where each token has a type and value. For example, the above text might be described by the following list of token tuples:
+
+```swift
+[ ('ID','x'), ('EQUALS','='), ('NUMBER','3'),
+  ('PLUS','+'), ('NUMBER','42'), ('TIMES','*'),
+  ('LPAREN','('), ('ID','s'), ('MINUS','-'),
+  ('ID','t'), ('RPAREN',')') ]
+```
+The `Lexer` protocol is used to do this. Here is a sample of a simple lexer that tokenizes the above text:
+
+```swift
+// calclex.swift
+import SwiftSly
+
+final class CalcLexer: Lexer {                 
+    // Set of token names
+    enum TokenTypes: String, Tokenizable {
+        case ID, NUMBER, PLUS, MINUS, TIMES,
+             DIVIDE, ASSIGN, LPAREN, RPAREN
+    }
+
+    // String containing ignored characters between tokens
+    static var ignore = "[ \t]"              
+
+    // Regular expression rules for tokens
+    static var tokenRules: [TokenRegex<TokenTypes>] = [
+        TokenRegex(.ID, pattern: "[a-zA-Z_][a-zA-Z0-9_]*"),
+        TokenRegex(.NUMBER, pattern: "\\d+"),
+        TokenRegex(.PLUS, pattern: "\\+"),
+        TokenRegex(.MINUS, pattern: "-"),
+        TokenRegex(.TIMES, pattern: "\\*"),
+        TokenRegex(.DIVIDE, pattern: "/"),
+        TokenRegex(.ASSIGN, pattern: "="),
+        TokenRegex(.LPAREN, pattern: "\\("),
+        TokenRegex(.RPAREN, pattern: "\\)"),
+    ]
+}
+
+func testCalcLexer() throws {
+    let lexer = CalcLexer()
+    let tokens = try lexer.tokenize("x = 3 + 42 * (s - t)")
+    for token in tokens {
+        print(token)
+    }
+}
+```
+When executed, the example will produce the following output:
+
+```swift
+type='ID', value='x'
+type='ASSIGN', value='='
+type='NUMBER', value='3'
+type='PLUS', value='+'
+type='NUMBER', value='42'
+type='TIMES', value='*'
+type='LPAREN', value='('
+type='ID', value='s'
+type='MINUS', value='-'
+type='ID', value='t'
+type='RPAREN', value=')'
+```
+
