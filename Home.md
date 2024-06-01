@@ -73,7 +73,7 @@ type='RPAREN', value=')'
 ```
 A lexer only has one public method `tokenize()`. This is a generator function that produces a stream of `Token` instances. The `type` and `value` attributes of `Token` contain the token type name and value respectively.
 
-## 2.2 The TokenTypes set
+## 2.1. The TokenTypes set
 Lexers must specify a `TokenTypes` set that defines all of the possible token type names that can be produced by the lexer. 
 These are what links the lexer to grammar. The grammar defines these as terminals (in addition to literals). 
 
@@ -100,7 +100,7 @@ public enum TokenTypes: String, Tokenizable {
 ```
 Here the Grammar can use `"+"`, `"-"` and `"*"` as terminals when defining rules. 
 
-## 2.3 Token match patterns
+## 2.2. Token match patterns
 Tokens are specified by writing regular expression rules compatible with [Swift's Regex](https://developer.apple.com/documentation/swift/regex). The name of each rule must match one of the names of the tokens provided in the tokens set. For example:
 ```swift
 static var tokenRules: [TokenRegex<TokenTypes>] = [
@@ -111,7 +111,7 @@ static var tokenRules: [TokenRegex<TokenTypes>] = [
 ```
 Tokens are matched in the same order that patterns are listed in the `tokenRules` array.
 
-## 2.4 Adding Match Actions
+## 2.3. Adding Match Actions
 When certain tokens are matched, you may want to trigger some kind of action that performs extra processing. `TokenRegex` initializer has an  `overrideAction` parameter which is a closure that will generate the relevant token. E.g.
 ```swift
 TokenRegex(.DEF,  pattern: "[a-zA-Z][a-zA-Z0-9]*") { token in
@@ -125,7 +125,7 @@ the token is discarded and the next token read.
 
 This is potentially useful trick for debugging a lexer. You can temporarily attach a method to a `TokenRegex` and have it execute when the token is encountered. If you later take the method away, the lexer will revert back to its original behavior.
 
-## 2.5 Discarding text
+## 2.4. Discarding text
 The special `ignore` specification is reserved for single characters that should be completely ignored between tokens in the input stream. Usually this is used to skip over whitespace and other non-essential characters. The characters given in `ignore` are not ignored when such characters are part of other regular expression patterns. For example, if you had a rule to capture quoted text, that pattern can include the ignored characters (which will be captured in the normal way). The main purpose of `ignore` is to ignore whitespace and other padding between the tokens that you actually want to parse. The following will ignore spaces, tabs and newlines. 
 ```swift
 final class CalcLexer: Lexer {                 
@@ -135,3 +135,19 @@ final class CalcLexer: Lexer {
     ...
 }
 ```
+
+## 2.5. Literal characters
+Literal characters can be specified by defining a `literals` array in the class. For example:
+```swift
+final class CalcLexer: Lexer {                 
+    ...
+    static var literals = ["+", "-", "*", "/", "(", ")" ] 
+    ...
+}
+```
+A literal character is a _single character_ that is returned “as is” when encountered by the lexer. Literals are checked after all of the defined regular expression rules. Thus, if a rule starts with one of the literal characters, it will always take precedence.
+
+When a literal token is returned, both its `type` and `value` attributes are set to the character itself. For example, `"+"`.
+
+Literals are limited to a single character. Thus, it is not legal to specify literal such as `<=` or `\==`. For this, use the normal `TokenRegex` rules (e.g., define a rule such as `TokenRegex(.LE,  pattern: "<=")`).
+
