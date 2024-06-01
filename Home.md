@@ -80,7 +80,7 @@ These are what links the lexer to grammar. The grammar defines these as terminal
 These are generally defined as Enums. E.g.
 ```swift
 public enum TokenTypes: String, Tokenizable {
-    case ID, NUMBER, PLUS, MINUS, TIMES,
+    case ID, NUMBER, PLUS, MINUS, TIMES, ...
 }
 ```
 In this example, the Grammar can use the strings `"ID"`, `"NUMBER"`, `"PLUS"`, etc. as terminals when defining rules. `TokenTypes` conforms to the protocol `Tokenizable`, which in turn conforms to [RawRepresentable](https://developer.apple.com/documentation/swift/rawrepresentable) of raw type `String`. 
@@ -99,3 +99,29 @@ public enum TokenTypes: String, Tokenizable {
 }
 ```
 Here the Grammar can use `"+"`, `"-"` and `"*"` as terminals when defining rules. 
+
+## Specification of token match patterns
+Tokens are specified by writing regular expression rules compatible with [Swift's Regex](https://developer.apple.com/documentation/swift/regex). The name of each rule must match one of the names of the tokens provided in the tokens set. For example:
+```swift
+static var tokenRules: [TokenRegex<TokenTypes>] = [
+    TokenRegex(.ID, pattern: "[a-zA-Z_][a-zA-Z0-9_]*"),
+    TokenRegex(.NUMBER, pattern: "\\d+"),
+    ...
+]
+```
+Tokens are matched in the same order that patterns are listed in the `tokenRules` array.
+
+## Adding Match Actions
+When certain tokens are matched, you may want to trigger some kind of action that performs extra processing. `TokenRegex` initializer has an  `overrideAction` parameter which is a closure that will generate the relevant token. E.g.
+```swift
+TokenRegex(.DEF,  pattern: "[a-zA-Z][a-zA-Z0-9]*") { token in
+    token.value == "def" ? token : Token(TokenTypes.ID, value: token.value)
+}
+```
+The `overrideAction` method always takes a single argument which is an instance of type `Token`.
+The function can change the token type and value as it sees appropriate. When finished, the resulting
+token object should be returned as a result. If no value is returned by the function,
+the token is discarded and the next token read.
+
+This is potentially useful trick for debugging a lexer. You can temporarily attach a method to a `TokenRegex` and have it execute when the token is encountered. If you later take the method away, the lexer will revert back to its original behavior.
+
