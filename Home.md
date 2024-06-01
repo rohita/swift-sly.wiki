@@ -1,4 +1,4 @@
-This document is adopted for SwiftSly from the [Python SLY document](https://sly.readthedocs.io/en/latest/sly.html), and provides an overview of lexing and parsing with SwiftSly. Given the intrinsic complexity of parsing, I would strongly advise that you read (or at least skim) this entire document before jumping into a big development project with this.
+This document is adopted for **SwiftSly** from the [Python SLY document](https://sly.readthedocs.io/en/latest/sly.html), and provides an overview of lexing and parsing with SwiftSly. Given the intrinsic complexity of parsing, I would strongly advise that you read (or at least skim) this entire document before jumping into a big development project with this.
 
 # Overview
 SwiftSly provides two separate protocols `Lexer` and `Grammer`. The `Lexer` protocol is used to break input text into a collection of tokens specified by a collection of regular expression rules. The `Parser` protocol is used to recognize language syntax that has been specified in the form of a context free grammar. The two protocols are typically used together to make a parser. However, this is not a strict requirement–there is a great deal of flexibility allowed. The next two parts describe the basics.
@@ -72,3 +72,27 @@ type='ID', value='t'
 type='RPAREN', value=')'
 ```
 A lexer only has one public method `tokenize()`. This is a generator function that produces a stream of `Token` instances. The `type` and `value` attributes of `Token` contain the token type name and value respectively.
+
+## The TokenTypes set
+Lexers must specify a `TokenTypes` set that defines all of the possible token type names that can be produced by the lexer. 
+These are what links the lexer to parser. The grammar defines these as terminals (in addition to literals). 
+
+These are generally defined as Enums. E.g.
+```swift
+public enum TokenTypes: String, Tokenizable {
+    case Define, Identifier, Number
+}
+```
+In this example, the Grammar can use the strings `"Define"`, `"Identifier"` and `"Number"` as terminals when defining rules. `TokenType` conforms to the protocol `Tokenizable`, which in turn conforms to [RawRepresentable](https://developer.apple.com/documentation/swift/rawrepresentable) of raw type `String`. 
+```swift
+public protocol Tokenizable: RawRepresentable, Hashable where RawValue == String
+```
+Therefore, the casing matters, since the parser will use the raw `String` value to match Grammar symbols. The raw values can be different from the `enums`, but they have to match symbols used in the Grammar.
+```swift
+public enum TokenTypes: String, Tokenizable {
+    case Define = "DEF"
+    case Identifier = "ID"
+    case Number = "NUM"
+}
+```
+Here the Grammar can use "DEF", "ID" and "NUM" as terminals when defining rules. 
