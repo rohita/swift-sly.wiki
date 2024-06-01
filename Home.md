@@ -75,7 +75,7 @@ A lexer only has one public method `tokenize()`. This is a generator function th
 
 ## The TokenTypes set
 Lexers must specify a `TokenTypes` set that defines all of the possible token type names that can be produced by the lexer. 
-These are what links the lexer to parser. The grammar defines these as terminals (in addition to literals). 
+These are what links the lexer to grammar. The grammar defines these as terminals (in addition to literals). 
 
 These are generally defined as Enums. E.g.
 ```swift
