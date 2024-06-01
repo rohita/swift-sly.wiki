@@ -1,7 +1,7 @@
 This document is adopted for **SwiftSly** from the [Python SLY document](https://sly.readthedocs.io/en/latest/sly.html), and provides an overview of lexing and parsing with SwiftSly. Given the intrinsic complexity of parsing, I would strongly advise that you read (or at least skim) this entire document before jumping into a big development project with this.
 
 # Overview
-SwiftSly provides two separate protocols `Lexer` and `Grammer`. The `Lexer` protocol is used to break input text into a collection of tokens specified by a collection of regular expression rules. The `Parser` protocol is used to recognize language syntax that has been specified in the form of a context free grammar. The two protocols are typically used together to make a parser. However, this is not a strict requirement–there is a great deal of flexibility allowed. The next two parts describe the basics.
+SwiftSly provides two separate protocols `Lexer` and `Grammar`. The `Lexer` protocol is used to break input text into a collection of tokens specified by a collection of regular expression rules. The `Grammar` protocol is used to recognize language syntax that has been specified in the form of a context free grammar. The two protocols are typically used together to make a parser. However, this is not a strict requirement–there is a great deal of flexibility allowed. The next two parts describe the basics.
 
 # Writing a Lexer
 Suppose you’re writing a programming language and you wanted to parse the following input string:
