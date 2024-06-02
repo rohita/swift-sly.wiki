@@ -171,7 +171,7 @@ term   : term * factor
 factor : NUMBER
        | ( expr )
 ```
-In grammar, there are two types of symbols: _terminals_ and `non-terminals`. Symbols such as `NUMBER`, `+`, `-`, `*`, and `/` are known as _terminals_ and correspond to raw input tokens. Identifiers such as `term` and `factor` refer to grammar rules which are comprised of a collection of terminals and other rules. These identifiers are known as _non-terminals_.  
+In grammar, there are two types of symbols: _terminals_ and _non-terminals_. Symbols such as `NUMBER`, `+`, `-`, `*`, and `/` are known as _terminals_ and correspond to raw input tokens. Identifiers such as `term` and `factor` refer to grammar rules which are comprised of a collection of terminals and other rules. These identifiers are known as _non-terminals_.  
 
 Suppose you wanted to make a grammar for evaluating simple arithmetic expressions as described above. Here is how you would do it with SwiftSly:
 
