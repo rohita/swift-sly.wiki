@@ -154,3 +154,4 @@ When a literal token is returned, both its `type` and `value` attributes are set
 
 Literals are limited to a single character. Thus, it is not legal to specify literal such as `<=` or `\==`. For this, use the normal `TokenRegex` rules (e.g., define a rule such as `TokenRegex(.LE,  pattern: "<=")`).
 
+# 3. Writing a Parser
