@@ -239,7 +239,11 @@ Rule("expr -> expr + term") { p in
     return p[0].nonTermValue! + p[2].nonTermValue!
 }
 ```
-For terminals, the value of the corresponding p[i] is the _same_ as the `value` attribute assigned to tokens in the lexer module. For non-terminals, the value is whatever was returned by the production methods defined for that rule. Within each rule, you always return a value that becomes associated with that grammar symbol elsewhere. This is how values propagate within the grammar. The type of the return value is defined by the `typealias Output`. 
+Here, the `p` parameter is an array of type `[SymbolValue]`. It has 3 items, corresponding to each symbol of RHS. So, `expr` has corresponding value `p[0]`, `"+"` has value `p[1]`, and `term` has value `p[2]`.
+ 
+For terminals, the value of the corresponding p[i] is the _same_ as the `value` attribute assigned to tokens in the lexer module. So the literal `"+"` has value `"+"` and `NUMBER` would have the number that the lexer parsed. Terminal values are always `String`, and you can reference their values using the convenience properties provided - `p[i].termValue!`. 
+
+For non-terminals, the value is whatever was returned by the production methods defined for that rule. Within each rule, you always return a value that becomes associated with that grammar symbol elsewhere. This is how values propagate within the grammar. You can reference their values using the convenience properties provided - `p[i].nonTermValue!`. The type of the return value is defined by the `typealias Output`. 
 
 ```swift
 final class CalcParser: Grammar {
@@ -248,6 +252,8 @@ final class CalcParser: Grammar {
     ...
 }
 ```
+
+Since you know which grammar symbol is terminal and non-terminal, you would know which `p[i]` value is `String` and `Output` type. 
 
 ## 3.2. AST Construction
 SwiftSly provides a default way to get an abstract syntax tree of the parsed input. If you don't provide any `Output` type and no production actions for the `Rule`s, then the output will be an `AbstractSyntaxTree`. E.g. 
