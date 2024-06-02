@@ -78,7 +78,7 @@ A lexer only has one public method `tokenize()`. This is a generator function th
 
 ## 2.1. The TokenTypes set
 Lexers must specify a `TokenTypes` set that defines all of the possible token type names that can be produced by the lexer. 
-These are what links the lexer to grammar. The grammar defines these as terminals (in addition to literals). 
+These are what links the lexer to grammar. The grammar defines these as _terminals_ (in addition to literals). 
 
 These are generally defined as Enums. E.g.
 ```swift
@@ -154,4 +154,77 @@ When a literal token is returned, both its `type` and `value` attributes are set
 
 Literals are limited to a single character. Thus, it is not legal to specify literal such as `<=` or `\==`. For this, use the normal `TokenRegex` rules (e.g., define a rule such as `TokenRegex(.LE,  pattern: "<=")`).
 
-# 3. Writing a Parser
+# 3. Writing a Grammar
+The `Grammar` protocol is used to define the syntax of the language to be parsed.. Please see the SLY documentation for important bits of [parsing background](https://sly.readthedocs.io/en/latest/sly.html#parsing-background) that you must be familiar with before writing a grammar.
+
+## 3.1. Grammar Example
+When writing a parser, _syntax_ is usually specified in terms of a BNF grammar. For example, if you wanted to parse simple arithmetic expressions, you might first write an unambiguous grammar specification like this:
+```
+expr   : expr + term
+       | expr - term
+       | term
+
+term   : term * factor
+       | term / factor
+       | factor
+
+factor : NUMBER
+       | ( expr )
+```
+In grammar, there are two types of symbols: _terminals_ and `non-terminals`. Symbols such as `NUMBER`, `+`, `-`, `*`, and `/` are known as _terminals_ and correspond to raw input tokens. Identifiers such as `term` and `factor` refer to grammar rules which are comprised of a collection of terminals and other rules. These identifiers are known as _non-terminals_.  
+
+Suppose you wanted to make a grammar for evaluating simple arithmetic expressions as described above. Here is how you would do it with SwiftSly:
+
+```swift
+final class CalcParser: Grammar {
+    // The final output type that the parser produces
+    typealias Output = Int
+
+    // Lexer token types
+    typealias TokenTypes = CalcLexer.TokenTypes
+
+    // Grammar rules and actions
+    static var rules: [Rule<CalcParser>] = [
+        Rule("expr -> expr + term") { p in
+            p[0].nonTermValue! + p[2].nonTermValue!
+        },
+        Rule("expr -> expr - term") { p in
+            p[0].nonTermValue! - p[2].nonTermValue!
+        },
+        Rule("expr -> term") { p in
+            p[0].nonTermValue!
+        },
+        Rule("term -> term * factor") { p in
+            p[0].nonTermValue! * p[2].nonTermValue!
+        },
+        Rule("term -> term / factor") { p in
+            p[0].nonTermValue! / p[2].nonTermValue!
+        },
+        Rule("term -> factor") { p in
+            p[0].nonTermValue!
+        },
+        Rule("factor -> NUMBER") { p in
+            Int(p[0].termValue!)!
+        },
+        Rule("factor -> ( expr )") { p in
+            p[1].nonTermValue!
+        },
+    ]
+}
+```
+In this example, each grammar rule is defined by a `Rule` class which has two input parameters. The first parameter is the rule itself, which is is defined by a string of the form:
+```
+LHS -> RHS
+```
+
+Thus, a grammar rule like this:
+```
+expr : expr PLUS term
+```
+
+becomes a `Rule` object like this:
+```swift
+Rule("expr -> expr + term") { ... }
+```
+
+
