@@ -227,4 +227,18 @@ becomes a `Rule` object like this:
 Rule("expr -> expr + term") { ... }
 ```
 
+The very first grammar rule defines the top of the parser and its LHS represents the starting symbol.
+
+The `Rule` also define a production method which return a value that becomes associated with its LHS symbol elsewhere.
+This is how values propagate within the grammar. The method is triggered when that grammar rule is recognized on the input.
+As an argument, the method receives an array of `SymbolValue`s, corresponding to the RHS of the rule. You can
+access the symbol values by the index of its position in the RHS, e.g.
+
+```swift
+Rule("expr -> expr + term") { p in
+    return p[0].nonTermValue! + p[2].nonTermValue!
+}
+```
+For terminals, the value of the corresponding p[i] is the _same_ as the `p.value` attribute assigned to tokens in the lexer module. For non-terminals, the value is whatever was returned by the production methods defined for that rule. Within each rule, you always return a value that becomes associated with that grammar symbol elsewhere. This is how values propagate within the grammar.
+
 
