@@ -177,7 +177,7 @@ Suppose you wanted to make a grammar for evaluating simple arithmetic expression
 
 ```swift
 final class CalcParser: Grammar {
-    // The final output type that the parser produces
+    // The output type that each rule produces
     typealias Output = Int
 
     // Lexer token types
@@ -239,6 +239,80 @@ Rule("expr -> expr + term") { p in
     return p[0].nonTermValue! + p[2].nonTermValue!
 }
 ```
-For terminals, the value of the corresponding p[i] is the _same_ as the `p.value` attribute assigned to tokens in the lexer module. For non-terminals, the value is whatever was returned by the production methods defined for that rule. Within each rule, you always return a value that becomes associated with that grammar symbol elsewhere. This is how values propagate within the grammar.
+For terminals, the value of the corresponding p[i] is the _same_ as the `value` attribute assigned to tokens in the lexer module. For non-terminals, the value is whatever was returned by the production methods defined for that rule. Within each rule, you always return a value that becomes associated with that grammar symbol elsewhere. This is how values propagate within the grammar. The type of the return value is defined by the `typealias Output`. 
+
+```swift
+final class CalcParser: Grammar {
+    // The output type that each rule produces
+    typealias Output = Int
+    ...
+}
+```
+
+## 3.2. AST Construction
+SwiftSly provides a default way to get an abstract syntax tree of the parsed input. If you don't provide any `Output` type and no production actions for the `Rule`s, then the output will be an `AbstractSyntaxTree`. E.g. 
+
+```swift
+final class DragonBookGrammar: Grammar {
+    typealias TokenTypes = DragonBookLexer.TokenTypes
+    
+    static var rules: [Rule<DragonBookGrammar>] {
+        [Rule("E -> E + T"),
+         Rule("E -> T"),
+         Rule("T -> T * F"),
+         Rule("T -> F"),
+         Rule("F -> ( E )"),
+         Rule("F -> id"),
+        ]
+    }
+}
+```
+
+Now if we were to execute this: 
+```swift
+func testDragonBookExample() throws {
+    let charStream = "(a + b) * c"
+    let lexer = DragonBookLexer()
+    let tokens = try lexer.tokenize(charStream)
+    let parser = DragonBookGrammar.SLR1()
+    let ast = try parser.parse(tokens: tokens)
+    ast.print()
+}
+```
+
+This will print the tree: 
+```
+E
+  ┗╸T
+    ┗╸T
+      ┣╸T
+      ┃ ┗╸T
+      ┃   ┗╸F
+      ┃     ┗╸F
+      ┃       ┣╸(
+      ┃       ┣╸E
+      ┃       ┃ ┗╸E
+      ┃       ┃   ┣╸E
+      ┃       ┃   ┃ ┗╸E
+      ┃       ┃   ┃   ┗╸T
+      ┃       ┃   ┃     ┗╸T
+      ┃       ┃   ┃       ┗╸F
+      ┃       ┃   ┃         ┗╸F
+      ┃       ┃   ┃           ┗╸a
+      ┃       ┃   ┣╸+
+      ┃       ┃   ┗╸T
+      ┃       ┃     ┗╸T
+      ┃       ┃       ┗╸F
+      ┃       ┃         ┗╸F
+      ┃       ┃           ┗╸b
+      ┃       ┗╸)
+      ┣╸*
+      ┗╸F
+        ┗╸F
+          ┗╸c
+```
+
+You can create your own AST by creating your own node classes and writing them in production rules. See a full example on how to do that [here](https://github.com/rohita/swift-sly/blob/main/Tests/Examples/CodingLanguage.swift).  
+
 
 
