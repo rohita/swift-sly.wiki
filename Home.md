@@ -1,7 +1,7 @@
 This document is adopted for **SwiftSly** from the [Python SLY document](https://sly.readthedocs.io/en/latest/sly.html), and provides an overview of lexing and parsing with SwiftSly. Given the intrinsic complexity of parsing, I would strongly advise that you read (or at least skim) this entire document before jumping into a big development project with this.
 
 # 1. Overview
-SwiftSly provides two separate protocols `Lexer` and `Grammar`. The `Lexer` protocol is used to break input text into a collection of tokens specified by a collection of regular expression rules. The `Grammar` protocol is used to recognize language syntax that has been specified in the form of a context free grammar. The two protocols are typically used together to make a parser. However, this is not a strict requirement–there is a great deal of flexibility allowed. The next two parts describe the basics.
+SwiftSly provides two separate protocols `Lexer` and `Parser`. The `Lexer` protocol is used to break input text into a collection of tokens specified by a collection of regular expression rules. The `Parser` protocol is used to recognize language syntax that has been specified in the form of a context free grammar. The two protocols are typically used together to make a parser. However, this is not a strict requirement–there is a great deal of flexibility allowed. The next two parts describe the basics.
 
 # 2. Writing a Lexer
 Suppose you’re writing a programming language and you wanted to parse the following input string:
@@ -78,7 +78,7 @@ A lexer only has one public method `tokenize()`. This is a generator function th
 
 ## 2.1. The TokenTypes set
 Lexers must specify a `TokenTypes` set that defines all of the possible token type names that can be produced by the lexer. 
-These are what links the lexer to grammar. The grammar defines these as _terminals_ (in addition to literals). 
+These are what links the lexer to parser. The parser defines these as _terminals_ (in addition to literals). 
 
 These are generally defined as Enums. E.g.
 ```swift
@@ -86,11 +86,11 @@ public enum TokenTypes: String, Tokenizable {
     case ID, NUMBER, PLUS, MINUS, TIMES, ...
 }
 ```
-In this example, the Grammar can use the strings `"ID"`, `"NUMBER"`, `"PLUS"`, etc. as terminals when defining rules. `TokenTypes` conforms to the protocol `Tokenizable`, which in turn conforms to [RawRepresentable](https://developer.apple.com/documentation/swift/rawrepresentable) of raw type `String`. 
+In this example, the Parser can use the strings `"ID"`, `"NUMBER"`, `"PLUS"`, etc. as terminals when defining rules. `TokenTypes` conforms to the protocol `Tokenizable`, which in turn conforms to [RawRepresentable](https://developer.apple.com/documentation/swift/rawrepresentable) of raw type `String`. 
 ```swift
 public protocol Tokenizable: RawRepresentable where RawValue == String
 ```
-Therefore, the casing matters, since the parser will use the `enum` type name to match Grammar symbols. The raw values can be different from the `enum` types, but they have to match symbols used in the Grammar.
+Therefore, the casing matters, since the parser will use the `enum` type name to match Parser symbols. The raw values can be different from the `enum` types, but they have to match symbols used in the Parser.
 ```swift
 public enum TokenTypes: String, Tokenizable {
     case ID
@@ -101,7 +101,7 @@ public enum TokenTypes: String, Tokenizable {
     ...
 }
 ```
-Here the Grammar can use `"+"`, `"-"` and `"*"` as terminals when defining rules. 
+Here the Parser can use `"+"`, `"-"` and `"*"` as terminals when defining rules. 
 
 ## 2.2. Token match patterns
 Tokens are specified by writing regular expression rules compatible with [Swift's Regex](https://developer.apple.com/documentation/swift/regex). The name of each rule must match one of the names of the tokens provided in the tokens set. For example:
@@ -154,10 +154,10 @@ When a literal token is returned, both its `type` and `value` attributes are set
 
 Literals are limited to a single character. Thus, it is not legal to specify literal such as `<=` or `\==`. For this, use the normal `TokenRegex` rules (e.g., define a rule such as `TokenRegex(.LE,  pattern: "<=")`).
 
-# 3. Writing a Grammar
-The `Grammar` protocol is used to define the syntax of the language to be parsed.. Please see the SLY documentation for important bits of [parsing background](https://sly.readthedocs.io/en/latest/sly.html#parsing-background) that you must be familiar with before writing a grammar.
+# 3. Writing a Parser
+The `Parser` protocol is used to define the syntax of the language to be parsed.. Please see the SLY documentation for important bits of [parsing background](https://sly.readthedocs.io/en/latest/sly.html#parsing-background) that you must be familiar with before writing a parser.
 
-## 3.1. Grammar Example
+## 3.1. Parser Example
 When writing a parser, _syntax_ is usually specified in terms of a BNF grammar. For example, if you wanted to parse simple arithmetic expressions, you might first write an unambiguous grammar specification like this:
 ```
 expr   : expr + term
@@ -173,17 +173,17 @@ factor : NUMBER
 ```
 In grammar, there are two types of symbols: _terminals_ and _non-terminals_. Symbols such as `NUMBER`, `+`, `-`, `*`, and `/` are known as _terminals_ and correspond to raw input tokens. Identifiers such as `term` and `factor` refer to grammar rules which are comprised of a collection of terminals and other rules. These identifiers are known as _non-terminals_.  
 
-Suppose you wanted to make a grammar for evaluating simple arithmetic expressions as described above. Here is how you would do it with SwiftSly:
+Suppose you wanted to make a parser for evaluating simple arithmetic expressions as described above. Here is how you would do it with SwiftSly:
 
 ```swift
-final class CalcParser: Grammar {
+final class CalcParser: Parser {
     // The output type that each rule produces
     typealias Output = Int
 
     // Lexer token types
     typealias TokenTypes = CalcLexer.TokenTypes
 
-    // Grammar rules and actions
+    // Parsing rules and actions
     static var rules: [Rule<CalcParser>] = [
         Rule("expr -> expr + term") { p in
             p[0].nonTermValue! + p[2].nonTermValue!
@@ -212,7 +212,7 @@ final class CalcParser: Grammar {
     ]
 }
 ```
-In this example, each grammar rule is defined by a `Rule` class which has two input parameters. The first parameter is the rule itself, which is is defined by a string of the form:
+In this example, each parsing rule is defined by a `Rule` class which has two input parameters. The first parameter is the rule itself, which is is defined by a string of the form:
 ```
 LHS -> RHS
 ```
@@ -230,7 +230,7 @@ Rule("expr -> expr + term") { ... }
 The very first grammar rule defines the top of the parser and its LHS represents the starting symbol.
 
 The `Rule` also define a production method which return a value that becomes associated with its LHS symbol elsewhere.
-This is how values propagate within the grammar. The method is triggered when that grammar rule is recognized on the input.
+This is how values propagate within the grammar. The method is triggered when that rule is recognized on the input.
 As an argument, the method receives an array of `SymbolValue`s, corresponding to the RHS of the rule. You can
 access the symbol values by the index of its position in the RHS, e.g.
 
@@ -246,7 +246,7 @@ For terminals, the value of the corresponding p[i] is the _same_ as the `value` 
 For non-terminals, the value is whatever was returned by the production methods defined for that rule. Within each rule, you always return a value that becomes associated with that grammar symbol elsewhere. This is how values propagate within the grammar. You can reference their values using the convenience property provided - `p[i].nonTermValue!`. The type of the return value is defined by the `typealias Output`. 
 
 ```swift
-final class CalcParser: Grammar {
+final class CalcParser: Parser {
     // The output type that each rule produces
     typealias Output = Int
     ...
@@ -261,20 +261,20 @@ Here's how we can use the above to parse an arithmetic expression:
 ```swift
 let lexer = CalcLexer()
 let tokens = try lexer.tokenize("4 + 3 * 2 + (5 - 1) / 2")
-let parser = CalcParser.SLR1()
+let parser = CalcParser()
 let result = try parser.parse(tokens: tokens)
 print(result)
 
 // prints "12"
 ```
 
-Coming soon is `LR1` parser, and then you can do `let parser = CalcParser.LR1()`, to use that algorithm instead. 
+Parsing is currently based on the SLR(1) algorithm. I am working on LALR(1) which is coming soon.
 
 ## 3.3. AST Construction
 SwiftSly provides a default way to get an abstract syntax tree of the parsed input. If you don't provide any `Output` type and no production actions for the `Rule`s, then the output will be an `AbstractSyntaxTree`. E.g. 
 
 ```swift
-final class DragonBookGrammar: Grammar {
+final class DragonBookGrammar: Parser {
     typealias TokenTypes = DragonBookLexer.TokenTypes
     
     static var rules: [Rule<DragonBookGrammar>] {
@@ -295,9 +295,9 @@ func testDragonBookExample() throws {
     let charStream = "(a + b) * c"
     let lexer = DragonBookLexer()
     let tokens = try lexer.tokenize(charStream)
-    let parser = DragonBookGrammar.SLR1()
+    let parser = DragonBookGrammar()
     let ast = try parser.parse(tokens: tokens)
-    ast.print()
+    ast.printAST()
 }
 ```
 
@@ -333,7 +333,7 @@ E
           ┗╸c
 ```
 
-You can create your own AST by creating your own node classes and writing them in production rules. See a full example on how to do that [here](https://github.com/rohita/swift-sly/blob/main/Tests/Examples/CodingLanguage.swift).  
+You can also create your own AST by creating your own node classes and writing them in production rules. See a full example on how to do that [here](https://github.com/rohita/swift-sly/blob/main/Tests/Examples/CodingLanguage.swift).  
 
 # 4. Debugging
 SwiftSly provides 3 ways to debug your parser code.
@@ -365,8 +365,8 @@ type='RPAREN', value=')']
 To print the _action_ and _goto_ parsing table generated by the the Grammar, you can do: 
 ```swift
 func testSlyCalc() throws {
-    let parser = CalcParser.SLR1()
-    print(parser)
+    let parser = CalcParser()
+    parser.printParsingTable()
 }
 ```
 And it will print the table: 
