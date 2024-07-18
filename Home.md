@@ -392,4 +392,68 @@ State| +     -     *     /     NUMBER (     )     $     expr  term  factor
 ```
 
 ## 4.3. Print parsing steps
-Coming soon.
+To print the parsing steps, pass the `debug = true` flag - 
+
+```swift
+func testSlyCalc() throws {
+    let lexer = CalcLexer()
+    let tokens = try lexer.tokenize("3 + 5 * ( 10 - 20 )")
+    let parser = CalcParser()
+    let result = try parser.parse(tokens: tokens, debug: true) // <--- debug flag
+}
+```
+
+This will print the parsing steps: 
+
+```
+1: Stack:  
+    Action: Shift 3
+2: Stack:  3 
+    Action: Reduce factor -> NUMBER
+3: Stack:  factor(3) 
+    Action: Reduce term -> factor
+4: Stack:  term(3) 
+    Action: Reduce expr -> term
+5: Stack:  expr(3) 
+    Action: Shift +
+6: Stack:  expr(3) + 
+    Action: Shift 5
+7: Stack:  expr(3) + 5 
+    Action: Reduce factor -> NUMBER
+8: Stack:  expr(3) + factor(5) 
+    Action: Reduce term -> factor
+9: Stack:  expr(3) + term(5) 
+    Action: Shift *
+10: Stack:  expr(3) + term(5) * 
+    Action: Shift (
+11: Stack:  expr(3) + term(5) * ( 
+    Action: Shift 10
+12: Stack:  expr(3) + term(5) * ( 10 
+    Action: Reduce factor -> NUMBER
+13: Stack:  expr(3) + term(5) * ( factor(10) 
+    Action: Reduce term -> factor
+14: Stack:  expr(3) + term(5) * ( term(10) 
+    Action: Reduce expr -> term
+15: Stack:  expr(3) + term(5) * ( expr(10) 
+    Action: Shift -
+16: Stack:  expr(3) + term(5) * ( expr(10) - 
+    Action: Shift 20
+17: Stack:  expr(3) + term(5) * ( expr(10) - 20 
+    Action: Reduce factor -> NUMBER
+18: Stack:  expr(3) + term(5) * ( expr(10) - factor(20) 
+    Action: Reduce term -> factor
+19: Stack:  expr(3) + term(5) * ( expr(10) - term(20) 
+    Action: Reduce expr -> expr - term
+20: Stack:  expr(3) + term(5) * ( expr(-10) 
+    Action: Shift )
+21: Stack:  expr(3) + term(5) * ( expr(-10) ) 
+    Action: Reduce factor -> ( expr )
+22: Stack:  expr(3) + term(5) * factor(-10) 
+    Action: Reduce term -> term * factor
+23: Stack:  expr(3) + term(-50) 
+    Action: Reduce expr -> expr + term
+24: Stack:  expr(-47) 
+    Action: Accept
+```
+
+This shows, at each step, what was in the stack, and what action was taken. If the action was _shift_, then the next token from the input was moved on to the stack. If the action was _reduce_, then the stack was updated using the rule stated.  
