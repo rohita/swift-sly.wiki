@@ -186,28 +186,28 @@ final class CalcParser: Parser {
     // Parsing rules and actions
     static var rules: [Rule<CalcParser>] = [
         Rule("expr -> expr + term") { p in
-            p[0].nonTermValue! + p[2].nonTermValue!
+            p[0].nonTermValue + p[2].nonTermValue
         },
         Rule("expr -> expr - term") { p in
-            p[0].nonTermValue! - p[2].nonTermValue!
+            p[0].nonTermValue - p[2].nonTermValue
         },
         Rule("expr -> term") { p in
-            p[0].nonTermValue!
+            p[0].nonTermValue
         },
         Rule("term -> term * factor") { p in
-            p[0].nonTermValue! * p[2].nonTermValue!
+            p[0].nonTermValue * p[2].nonTermValue
         },
         Rule("term -> term / factor") { p in
-            p[0].nonTermValue! / p[2].nonTermValue!
+            p[0].nonTermValue / p[2].nonTermValue
         },
         Rule("term -> factor") { p in
-            p[0].nonTermValue!
+            p[0].nonTermValue
         },
         Rule("factor -> NUMBER") { p in
-            Int(p[0].termValue!)!
+            Int(p[0].termValue)!
         },
         Rule("factor -> ( expr )") { p in
-            p[1].nonTermValue!
+            p[1].nonTermValue
         },
     ]
 }
@@ -236,14 +236,14 @@ access the symbol values by the index of its position in the RHS, e.g.
 
 ```swift
 Rule("expr -> expr + term") { p in
-    return p[0].nonTermValue! + p[2].nonTermValue!
+    return p[0].nonTermValue + p[2].nonTermValue
 }
 ```
 Here, the `p` parameter is an array of type `[SymbolValue]`. It has 3 items, corresponding to each symbol of RHS. So, `expr` has corresponding value `p[0]`, `"+"` has value `p[1]`, and `term` has value `p[2]`.
  
-For terminals, the value of the corresponding p[i] is the _same_ as the `value` attribute assigned to tokens in the lexer module. So the literal `"+"` has value `"+"` and `NUMBER` would have the number that the lexer parsed. Terminal values are always `String`, and you can reference their values using the convenience property provided - `p[i].termValue!`. 
+For terminals, the value of the corresponding p[i] is the _same_ as the `value` attribute assigned to tokens in the lexer module. So the literal `"+"` has value `"+"` and `NUMBER` would have the number that the lexer parsed. Terminal values are always `String`, and you can reference their values using the convenience property provided - `p[i].termValue`. 
 
-For non-terminals, the value is whatever was returned by the production methods defined for that rule. Within each rule, you always return a value that becomes associated with that grammar symbol elsewhere. This is how values propagate within the grammar. You can reference their values using the convenience property provided - `p[i].nonTermValue!`. The type of the return value is defined by the `typealias Output`. 
+For non-terminals, the value is whatever was returned by the production methods defined for that rule. Within each rule, you always return a value that becomes associated with that grammar symbol elsewhere. This is how values propagate within the grammar. You can reference their values using the convenience property provided - `p[i].nonTermValue`. The type of the return value is defined by the `typealias Output`. 
 
 ```swift
 final class CalcParser: Parser {
